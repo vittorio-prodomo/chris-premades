@@ -3,6 +3,7 @@ import {CPRMultipleRollResolver} from '../applications/rollResolverMultiple.js';
 import {actorUtils, dialogUtils, genericUtils, itemUtils, workflowUtils} from '../utils.js';
 import {Summons} from './summons.js';
 import {Teleport} from './teleport.js';
+import {mergeDamageEntries} from './utilities/magicMissileVolley.mjs';
 async function createEffect(entityUuid, effectData, {concentrationItemUuid, parentEntityUuid}) {
     let entity = await fromUuid(entityUuid);
     if (!entity) return;
@@ -221,6 +222,32 @@ async function syntheticActivityDataRoll(activityData, itemUuid, targetUuids, {o
     let workflow = await workflowUtils.syntheticActivityDataRoll(activityData, item, item.parent, targets, {options, config, atLevel, consumeUsage, consumeResources});
     return workflow.getSafeMacroData();
 }
+// ⚠️ FORK PATCH (queue T252): a Magic Missile volley leaves one midi damage card per dart, all
+// whispered to the GM and hidden by the macro. Replace them with one card whose rows are summed per
+// creature (undo restores each creature's HP from before the first dart). GM-side: a player's cast
+// cannot read or write the GM's whispered cards.
+async function mergeMagicMissileDamageCards(volleyId) {
+    let cards = game.messages.filter(m => m.type === 'midi-qol.damage' && m.flags?.['chris-premades']?.magicMissileVolley === volleyId).sort((a, b) => a.timestamp - b.timestamp);
+    let groups = Map.groupBy(cards, m => `${m.system.player}|${m.system.doHits}`);
+    for (let group of groups.values()) {
+        let first = group[0];
+        await ChatMessage.create({
+            speaker: first.speaker,
+            content: '',
+            whisper: first.whisper,
+            type: first.type,
+            style: first.style,
+            system: first.system.toObject(),
+            flags: {
+                'midi-qol': {
+                    undoDamage: mergeDamageEntries(group.flatMap(m => m.flags['midi-qol']?.undoDamage ?? [])),
+                    actorUuid: first.flags['midi-qol']?.actorUuid
+                },
+                'chris-premades': {magicMissileVolleyMerged: volleyId}
+            }
+        });
+    }
+}
 const dialogManager = new DialogManager;
 async function queuedDialog(dialogOptions, checkOptions) {
     async function checkValid(checkOptions) {
@@ -269,7 +296,8 @@ export let sockets = {
     remoteDamageRolls,
     syntheticItemDataRoll,
     syntheticActivityDataRoll,
-    queuedDialog
+    queuedDialog,
+    mergeMagicMissileDamageCards
 };
 export let socket;
 export function registerSockets() {

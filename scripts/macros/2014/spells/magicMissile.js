@@ -1,5 +1,7 @@
 import {activityUtils, actorUtils, animationUtils, consumeArgonDistribution, dialogUtils, effectUtils, errors, genericUtils, itemUtils, socketUtils, workflowUtils} from '../../../utils.js';
 import {SHIELD_PROMPT_SECONDS, shieldPromptKey} from '../../../lib/utilities/reactionPromptText.mjs';
+import {VOLLEY_SOUND, volleyLineKey} from '../../../lib/utilities/magicMissileVolley.mjs';
+import {socket, sockets} from '../../../lib/sockets.js';
 
 // Consumption is DEFERRED for Magic Missile casts (faerieFire.js pattern): the slot used to be
 // spent before rollFinished, so cancelling the dart-distribution dialog needed a refund plus a
@@ -22,6 +24,58 @@ Hooks.on('dnd5e.preActivityConsumption', (activity, usageConfig) => {
     pendingCasts.set(activity.item.uuid, {ts: Date.now()});
     usageConfig.consume = false;
 });
+
+// ⚠️ FORK PATCH (queue T251): Automated Animations matched "Magic Missile" and played its sound once
+// at the cast (the main activity is a utility use) and again on every dart's damage roll, each time
+// repeated three times. This macro draws the darts and plays one sound for the volley itself.
+Hooks.on('AutomatedAnimations-WorkflowStart', data => {
+    if (isMagicMissile(data?.item)) data.stopWorkflow = true;
+});
+
+// ⚠️ FORK PATCH (queue T252): every dart is its own workflow (separate damage — a Concentration save
+// per dart), so each leaves a spell card and a GM damage card. Tag them with the volley so they can
+// be hidden: the cast card sums the darts per creature, and one merged GM damage card replaces theirs.
+const activeVolleys = new Map();
+Hooks.on('midi-qol.targetingComplete', workflow => {
+    let volleyId = activeVolleys.get(workflow.actor?.uuid);
+    if (!volleyId || !isMagicMissile(workflow.item) || activityUtils.getIdentifier(workflow.activity) === 'magicMissile') return;
+    workflow.flagTags = foundry.utils.mergeObject(workflow.flagTags ?? {}, {'chris-premades': {magicMissileVolley: volleyId}});
+});
+Hooks.on('renderChatMessageHTML', (message, html) => {
+    if (message.flags?.['chris-premades']?.magicMissileVolley) html.style.display = 'none';
+});
+// After dnd5e's own pass: it rebuilds a usage card's content after renderChatMessageHTML has run.
+Hooks.on('dnd5e.renderChatMessage', (message, html) => {
+    let rows = message.flags?.['chris-premades']?.magicMissileSummary;
+    if (!rows?.length) return;
+    let content = html.querySelector('.message-content');
+    if (!content || content.querySelector('.cpr-magic-missile-volley')) return;
+    let veil = game.modules.get('npc-name-veil')?.active ? game.modules.get('npc-name-veil').api : undefined;
+    let esc = foundry.utils.escapeHTML;
+    let list = document.createElement('ul');
+    list.className = 'cpr-magic-missile-volley';
+    for (let row of rows) {
+        let token = fromUuidSync(row.tokenUuid);
+        // The name veil's chat rule: the GM reads real names, everyone else what their table knows.
+        let name = token ? (game.user.isGM ? token.name : (veil?.getDisplayName?.(token, {omniscient: false}) ?? token.name)) : '?';
+        let item = document.createElement('li');
+        item.innerHTML = genericUtils.format(volleyLineKey(row), {
+            name: `<strong>${esc(name)}</strong>`,
+            count: Number(row.darts),
+            damage: Number(row.damage),
+            type: esc(CONFIG.DND5E.damageTypes[row.type]?.label ?? row.type ?? '')
+        });
+        list.append(item);
+    }
+    content.append(list);
+});
+
+function playVolleySound(configured) {
+    let file = configured || VOLLEY_SOUND.file;
+    if (!globalThis.Sequence || !file) return;
+    if (!configured && !Sequencer.Database.entryExists(file)) return;
+    new Sequence().sound().file(file).volume(VOLLEY_SOUND.volume).play();
+}
 
 // Nothing was consumed (deferred), so removing the usage card leaves the cancelled cast with
 // zero footprint; a toast still tells the caster what happened.
@@ -117,6 +171,9 @@ async function use({workflow}) {
     let colorSelection = itemUtils.getConfig(workflow.item, 'color');
     let sound = itemUtils.getConfig(workflow.item, 'sound');
     if (playAnimation && colorSelection === 'random' || colorSelection === 'cycle') await animationUtils.preloadAnimations('jb2a.magic_missile');
+    // T251/T252: every Shield question is asked first, then the whole volley strikes at once (RAW: the
+    // darts strike simultaneously) with one sound, then each dart is applied as its own damage.
+    let volley = [];
     for (let {document: targetToken, value: numBolts} of selection) {
         if (isNaN(numBolts) || numBolts == 0) continue;
         let isShielded = false;
@@ -142,10 +199,10 @@ async function use({workflow}) {
                 if (effectUtils.getEffectByIdentifier(targetToken.actor, 'shield')) isShielded = true;
             }
         }
-        // Fire every bolt's animation up front so the missiles strike SIMULTANEOUSLY (RAW: all darts hit
-        // at once). Previously each bolt's damage `await` gated the next bolt's animation, making them
-        // arrive one-by-one. Colour cycling advances here; damage is still rolled per bolt below.
-        if (playAnimation) {
+        volley.push({targetToken, numBolts, isShielded});
+    }
+    if (playAnimation) {
+        for (let {targetToken, numBolts, isShielded} of volley) {
             for (let i = 0; i < numBolts; i++) {
                 let path = 'jb2a.magic_missile.';
                 if (colorSelection === 'random') {
@@ -164,23 +221,42 @@ async function use({workflow}) {
                     .stretchTo(targetToken)
                     .randomizeMirrorY()
                     .missed(isShielded)
-
-                    .sound()
-                    .playIf(sound)
-                    .file(sound)
-
                     .play();
             }
         }
-        for (let i = 0; i < numBolts; i++) {
-            if (isShielded) {
-                await workflowUtils.syntheticActivityDataRoll(shieldedFeatureData, workflow.item, workflow.actor, [targetToken], {options: {workflowOptions: {targetConfirmation: 'none', skipHeroicInspiration: true}}});
-            } else if (rollEach) {
-                await workflowUtils.syntheticActivityRoll(feature, [targetToken], {options: {workflowOptions: {targetConfirmation: 'none', skipHeroicInspiration: true}}});
-            } else {
-                await workflowUtils.syntheticActivityDataRoll(activityData, workflow.item, workflow.actor, [targetToken], {options: {workflowOptions: {targetConfirmation: 'none', skipHeroicInspiration: true}}});
+    }
+    if (volley.length) playVolleySound(sound);
+    let volleyId = message?.id ?? foundry.utils.randomID();
+    let dartOptions = {
+        options: {workflowOptions: {targetConfirmation: 'none', skipHeroicInspiration: true}},
+        message: {data: {flags: {'chris-premades': {magicMissileVolley: volleyId}}}}
+    };
+    let summary = [];
+    activeVolleys.set(workflow.actor.uuid, volleyId);
+    try {
+        for (let {targetToken, numBolts, isShielded} of volley) {
+            let damage = 0;
+            for (let i = 0; i < numBolts; i++) {
+                let dart;
+                if (isShielded) {
+                    dart = await workflowUtils.syntheticActivityDataRoll(shieldedFeatureData, workflow.item, workflow.actor, [targetToken], dartOptions);
+                } else if (rollEach) {
+                    dart = await workflowUtils.syntheticActivityRoll(feature, [targetToken], dartOptions);
+                } else {
+                    dart = await workflowUtils.syntheticActivityDataRoll(activityData, workflow.item, workflow.actor, [targetToken], dartOptions);
+                }
+                if (!isShielded) damage += dart?.damageTotal ?? 0;
             }
+            summary.push({tokenUuid: targetToken.document.uuid, darts: numBolts, damage, type: damageType, shielded: isShielded});
         }
+    } finally {
+        activeVolleys.delete(workflow.actor.uuid);
+    }
+    if (message && summary.length) await genericUtils.setFlag(message, 'chris-premades', 'magicMissileSummary', summary);
+    if (game.user.isGM) {
+        await sockets.mergeMagicMissileDamageCards(volleyId);
+    } else {
+        await socket.executeAsGM(sockets.mergeMagicMissileDamageCards.name, volleyId);
     }
 }
 async function refundSpellSlot(workflow) {

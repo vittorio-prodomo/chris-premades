@@ -2106,7 +2106,10 @@
                 "Select": "How many? (Max: {maxMissiles})",
                 "Shield": "Shield as reaction?",
                 "ShieldPrompt": "You are targeted by <strong>{spell}</strong> ({count} darts). Cast Shield as a Reaction? You take no damage from {spell}, and you have a +5 bonus to AC until the start of your next turn.",
-                "ShieldPromptOne": "You are targeted by <strong>{spell}</strong> (1 dart). Cast Shield as a Reaction? You take no damage from {spell}, and you have a +5 bonus to AC until the start of your next turn."
+                "ShieldPromptOne": "You are targeted by <strong>{spell}</strong> (1 dart). Cast Shield as a Reaction? You take no damage from {spell}, and you have a +5 bonus to AC until the start of your next turn.",
+                "VolleyLine": "{name}: {count} darts, {damage} {type} damage",
+                "VolleyLineOne": "{name}: 1 dart, {damage} {type} damage",
+                "VolleyShielded": "{name}: Shield — no damage"
             },
             "MagnificentFeast": {
                 "MagnificentFeast": "Magnificent Feast"

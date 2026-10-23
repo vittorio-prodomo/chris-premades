@@ -147,12 +147,12 @@ async function syntheticItemDataRoll(itemData, actor, targets, {options = {}, co
         return workflowData;
     }
 }
-async function syntheticActivityDataRoll(activityData, item, actor, targets, {options = {}, config = {}, atLevel = undefined, consumeUsage = false, consumeResources = false} = {}) {
+async function syntheticActivityDataRoll(activityData, item, actor, targets, {options = {}, config = {}, atLevel = undefined, consumeUsage = false, consumeResources = false, message = {}} = {}) {
     let itemData = genericUtils.duplicate(item.toObject());
     itemData.system.activities[activityData._id] = activityData;
     let newItem = await itemUtils.syntheticItem(itemData, actor);
     let newActivity = newItem.system.activities.get(activityData._id);
-    return await syntheticActivityRoll(newActivity, targets, {options, config, atLevel, consumeUsage, consumeResources});
+    return await syntheticActivityRoll(newActivity, targets, {options, config, atLevel, consumeUsage, consumeResources, message});
 }
 function negateDamageItemDamage(ditem) {
     ditem.totalDamage = 0;
