@@ -5,7 +5,7 @@
 
 // T251 — one sound for the whole volley, quieter than Automated Animations' preset (0.75, played
 // three times per trigger).
-export const VOLLEY_SOUND = {file: 'psfx.1st-level-spells.magic-missile.v1', volume: 0.5};
+export const VOLLEY_SOUND = {file: 'psfx.1st-level-spells.magic-missile.v1', volume: 0.35};
 
 const SUMMED = ['hpDamage', 'totalDamage', 'rawTotalDamage'];
 const LAST = ['newHP', 'newTempHP', 'newTempMax', 'newVitality', 'newVitalitySpent'];
