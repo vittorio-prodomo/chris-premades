@@ -2316,7 +2316,7 @@
                 "TargetFirst": "Prima seleziona come bersaglio la creatura.",
                 "PickLand": "Scegli su chi atterrare",
                 "PickStrike": "Scegli chi colpire",
-                "NoElevation": "{name} non è più in alto del bersaglio su questa mappa. Quanto è alto il salto, in piedi?",
+                "NoElevation": "{name} non è più in alto del bersaglio su questa mappa. Di quanti piedi è la caduta?",
                 "HeightLabel": "Altezza della caduta (ft)",
                 "NotAdjacent": "Atterra in uno spazio libero accanto al bersaglio.",
                 "FallDice": "Danni da caduta"
@@ -2328,6 +2328,9 @@
                 "DodgePrompt": "{faller} ti sta cadendo addosso. Spendi la reazione per schivare? Tiro salvezza su Destrezza, CD {dc}.",
                 "DodgeRoll": "Schivata: tiro salvezza su Destrezza {total}.",
                 "NoReaction": "Nessuna reazione rimasta per schivare.",
+                "CannotReact": "Il bersaglio non può usare reazioni: nessuna schivata.",
+                "NobodyToAsk": "Nessuno ha potuto rispondere per il bersaglio: nessuna schivata.",
+                "DodgeUnrolled": "Il tiro salvezza della schivata non è stato tirato: nessuna schivata, la reazione resta disponibile.",
                 "Hit": "Atterra su {target}: {targetDamage} al bersaglio, {fallerDamage} a chi cade.",
                 "TargetProne": "Il bersaglio cade Prono.",
                 "TooBig": "Il bersaglio è troppo grande per essere abbattuto.",

@@ -7,8 +7,8 @@
  */
 import {dialogUtils, effectUtils, genericUtils, itemUtils, workflowUtils} from '../../../utils.js';
 import {plungeOutcome, plungeSplit} from '../../../lib/utilities/dropRules.mjs';
-import {chooseLandingSquare, pickSingleTarget, resolveDropHeight, rollFallDice, stampCard} from './dropShared.js';
-import {flyTo} from './jumpFlight.js';
+import {chooseLandingSquare, pickSingleTarget, resolveDropHeight, rollFallDice} from './dropShared.js';
+import {flyTo, stampCard} from './jumpFlight.js';
 const P = 'CHRISPREMADES.Macros.PlungingAttack.';
 function meleeWeapons(actor) {
     let weapons = actor.items.filter(i => i.type === 'weapon' && i.system.attackType === 'melee');

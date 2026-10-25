@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dropHeight, heightDC, fallDiceCount, landingSplit, landingMissDamage, plungeSplit, sizeIndex, aimMode, knockedProne, landingOutcome, isAdjacent, squareTaken, plungeOutcome } from './dropRules.mjs';
+import { dropHeight, heightDC, fallDiceCount, landingSplit, landingMissDamage, plungeSplit, sizeIndex, aimMode, knockedProne, landingOutcome, isAdjacent, squareTaken, plungeOutcome, dodgeLine, landingDealsDamage } from './dropRules.mjs';
 
 test('height is faller minus target; level or higher target is unknown', () => {
     assert.equal(dropHeight(25, 0), 25);
@@ -79,4 +79,34 @@ test('plunge outcome: hit / miss / cancelled', () => {
     assert.equal(plungeOutcome({aborted: true, hitTargets: new Set(['t'])}), 'cancelled');
     assert.equal(plungeOutcome({hitTargets: new Set(['t'])}), 'hit');
     assert.equal(plungeOutcome({hitTargets: new Set()}), 'miss');
+});
+
+// T249 minors (2026-10-25).
+test('a landing from 10 ft or less hurts nobody, so no fall dice are rolled', () => {
+    assert.equal(landingDealsDamage(10), false);
+    assert.equal(landingDealsDamage(5), false);
+    assert.equal(landingDealsDamage(15), true);
+});
+
+test('the dodge line says WHY there was no dodge', () => {
+    let hitAim = {aimTotal: 15, dc: 10, undetected: false};
+    assert.equal(dodgeLine({...hitAim, dodge: {offered: true, accepted: true, total: 12}}), 'DodgeRoll');
+    assert.equal(dodgeLine({...hitAim, dodge: {offered: true, accepted: true, total: null}}), 'DodgeUnrolled');
+    assert.equal(dodgeLine({...hitAim, dodge: {offered: true, accepted: false, total: null, unrolled: true}}), 'DodgeUnrolled');
+    assert.equal(dodgeLine({...hitAim, dodge: {offered: true, accepted: false, total: null}}), null);
+    assert.equal(dodgeLine({...hitAim, dodge: {offered: false, reason: 'used'}}), 'NoReaction');
+    assert.equal(dodgeLine({...hitAim, dodge: {offered: false, reason: 'cannot'}}), 'CannotReact');
+    assert.equal(dodgeLine({...hitAim, dodge: {offered: false, reason: 'nobody'}}), 'NobodyToAsk');
+    assert.equal(dodgeLine({...hitAim, dodge: {offered: false}}), 'NoReaction');
+    assert.equal(dodgeLine({...hitAim, undetected: true, dodge: {offered: false}}), null);
+    assert.equal(dodgeLine({aimTotal: 8, dc: 10, undetected: false, dodge: {offered: false}}), null);
+});
+
+test('gridless: a gap up to the tolerance still counts as next to the target; an overlap never does', () => {
+    let target = {x: 5, y: 5, w: 1, h: 1};
+    assert.equal(isAdjacent({x: 3.7, y: 5, w: 1, h: 1}, target), false);
+    assert.equal(isAdjacent({x: 3.7, y: 5, w: 1, h: 1}, target, 0.5), true);
+    assert.equal(isAdjacent({x: 3.4, y: 5, w: 1, h: 1}, target, 0.5), false);
+    assert.equal(isAdjacent({x: 4.2, y: 5, w: 1, h: 1}, target, 0.5), false);
+    assert.equal(isAdjacent({x: 3.8, y: 3.7, w: 1, h: 1}, target, 0.5), true);
 });

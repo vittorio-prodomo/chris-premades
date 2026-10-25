@@ -47,7 +47,9 @@ async function use({trigger, workflow}) {
         return;
     }
     let documentData = genericUtils.duplicate(selection.toObject());
-    documentData.system.description.value = itemUtils.getItemDescription(documentData.name);
+    // FORK PATCH (T249 minors): an entry that carries its own rule text (our homebrew drop actions)
+    // keeps it — the CPR - Descriptions journal has no page for it, and the lookup blanked it.
+    if (!documentData.system.description.value) documentData.system.description.value = itemUtils.getItemDescription(documentData.name);
     if (!documentData.system.description.value) {
         let reference = documents.find(i => i._id === selection.id);
         if (reference?.reference) {

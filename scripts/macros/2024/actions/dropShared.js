@@ -1,11 +1,11 @@
 /*
  * T249 — plumbing shared by Landing on a Creature and Plunging Attack: the target, the drop
  * height, the landing square next to the target (Jump's long-jump reach and budget), the
- * fall dice, and the card stamp (moved here from jump.js).
+ * fall dice. (The card stamp lives in jumpFlight.js, beside the flight both use.)
  */
 import {combatUtils, crosshairUtils, dialogUtils, genericUtils, rollUtils} from '../../../utils.js';
-import {RUN_UP_FEET, jumpVerdict, planLongJump} from '../../../lib/utilities/jumpRules.mjs';
-import {dropHeight, fallDiceCount, isAdjacent, squareTaken} from '../../../lib/utilities/dropRules.mjs';
+import {RUN_UP_FEET, jumpVerdict, planLongJump, runUpFeet} from '../../../lib/utilities/jumpRules.mjs';
+import {GRIDLESS_TOUCH, dropHeight, fallDiceCount, isAdjacent, squareTaken} from '../../../lib/utilities/dropRules.mjs';
 
 export async function pickSingleTarget(token, label) {
     // Exactly one creature already targeted, and not the faller itself: use it. Anything else asks.
@@ -30,18 +30,25 @@ export async function resolveDropHeight(token, target, title) {
 }
 function gridRect(doc) {
     let size = canvas.grid.size;
-    return {x: Math.round(doc.x / size), y: Math.round(doc.y / size), w: doc.width, h: doc.height};
+    // Gridless: keep the free position — rounding it to a cell made "next to" a matter of luck.
+    let cell = v => canvas.grid.isGridless ? v / size : Math.round(v / size);
+    return {x: cell(doc.x), y: cell(doc.y), w: doc.width, h: doc.height};
 }
 export async function chooseLandingSquare({token, target, item}) {
     let actor = token.actor;
     let inCombat = combatUtils.combatStarted() && combatUtils.isOwnTurn(token);
     let spent = inCombat ? token.document.movementHistory.reduce((t, w) => t + (Number.isFinite(w.cost) ? w.cost : 0), 0) : 0;
-    let plan = planLongJump({rolled: actor.system.abilities.str.value, runUp: RUN_UP_FEET, speed: actor.system.attributes.movement?.walk ?? 0, used: spent, inCombat, gridStep: canvas.grid.distance});
+    // Reach is a long jump from the edge: a running one only after 10 ft of straight run-up this turn
+    // (Jump's own reading of the movement history); out of combat there is no history, so it runs.
+    let runUp = inCombat
+        ? runUpFeet(token.document.movementHistory, points => token.document.measureMovementPath(points.map(p => ({x: p.x, y: p.y}))).distance)
+        : RUN_UP_FEET;
+    let plan = planLongJump({rolled: actor.system.abilities.str.value, runUp, speed: actor.system.attributes.movement?.walk ?? 0, used: spent, inCombat, gridStep: canvas.grid.distance});
     let snap = center => token.getSnappedPosition({x: center.x - token.w / 2, y: center.y - token.h / 2});
     let targetRect = gridRect(target.document);
     let adjacent = center => {
         let d = snap(center);
-        return isAdjacent({...gridRect({x: d.x, y: d.y, width: token.document.width, height: token.document.height})}, targetRect);
+        return isAdjacent(gridRect({x: d.x, y: d.y, width: token.document.width, height: token.document.height}), targetRect, canvas.grid.isGridless ? GRIDLESS_TOUCH : 0);
     };
     // ⚠️ The movement check below cannot see a FREE square on a drop: dnd5e only considers tokens in the
     // mover's own elevation band (the faller is up on the roof), and never treats allies, Tiny creatures or
@@ -91,10 +98,4 @@ export async function rollFallDice(height, actor) {
     // run where every fall total came back undefined).
     let {roll} = await rollUtils.rollDice(count + 'd6', {entity: actor, chatMessage: true, flavor: genericUtils.translate('CHRISPREMADES.Macros.DropAttack.FallDice')});
     return {roll, total: roll.total};
-}
-export async function stampCard(workflow, lines) {
-    let message = await fromUuid(workflow.itemCardUuid);
-    if (!message) return;
-    let content = message.content + '<div class="chris-premades-jump-verdict" style="margin-top:4px;border-top:1px solid var(--color-border-light-2, #999);padding-top:4px;font-size:var(--font-size-12, 12px);">' + lines.map(line => '<div>' + line + '</div>').join('') + '</div>';
-    await genericUtils.update(message, {content});
 }
