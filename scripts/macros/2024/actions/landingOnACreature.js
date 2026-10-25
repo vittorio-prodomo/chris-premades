@@ -3,9 +3,9 @@
  * Aim (Acrobatics vs the height DC), the target's reaction dodge through GPS, split damage, Prone.
  */
 import {actorUtils, effectUtils, genericUtils, itemUtils, rollUtils, workflowUtils} from '../../../utils.js';
-import {aimMode, heightDC, knockedProne, landingMissDamage, landingOutcome, landingSplit} from '../../../lib/utilities/dropRules.mjs';
-import {chooseLandingSquare, pickSingleTarget, resolveDropHeight, rollFallDice, stampCard} from './dropShared.js';
-import {flyTo} from './jumpFlight.js';
+import {aimMode, dodgeLine, heightDC, knockedProne, landingDealsDamage, landingMissDamage, landingOutcome, landingSplit} from '../../../lib/utilities/dropRules.mjs';
+import {chooseLandingSquare, pickSingleTarget, resolveDropHeight, rollFallDice} from './dropShared.js';
+import {flyTo, stampCard} from './jumpFlight.js';
 const L = 'CHRISPREMADES.Macros.LandingOnACreature.';
 async function use({trigger, workflow}) {
     let token = workflow.token;
@@ -39,11 +39,13 @@ async function use({trigger, workflow}) {
         await stampCard(workflow, [genericUtils.format(L + 'Summary', {height, dc, aim: aimTotal}), genericUtils.translate('CHRISPREMADES.Macros.Jump.LongJump.Blocked')]);
         return;
     }
-    let fall = await rollFallDice(height, workflow.actor);
+    // 10 ft or less deals no damage either way: no fall dice to roll (or show).
+    let fall = landingDealsDamage(height) ? await rollFallDice(height, workflow.actor) : {roll: null, total: 0};
     let lines = [genericUtils.format(L + 'Summary', {height, dc, aim: aimTotal})];
     lines.push(genericUtils.translate(undetected ? L + 'Undetected' : L + 'Aware'));
-    if (dodge.accepted) lines.push(genericUtils.format(L + 'DodgeRoll', {total: dodge.total}));
-    else if (!undetected && aimTotal >= dc && !dodge.offered) lines.push(genericUtils.translate(L + 'NoReaction'));
+    let dodgeKey = dodgeLine({aimTotal, dc, undetected, dodge});
+    if (dodgeKey === 'DodgeRoll') lines.push(genericUtils.format(L + 'DodgeRoll', {total: dodge.total}));
+    else if (dodgeKey) lines.push(genericUtils.translate(L + dodgeKey));
     if (outcome === 'hit') {
         let split = landingSplit(height, fall.total);
         if (split.target) await workflowUtils.applyDamage([target], split.target, 'bludgeoning');

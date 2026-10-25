@@ -1,8 +1,7 @@
 import {DialogApp} from '../../../applications/dialog.js';
 import {activityUtils, combatUtils, crosshairUtils, dialogUtils, effectUtils, genericUtils, itemUtils, workflowUtils} from '../../../utils.js';
 import {RUN_UP_FEET, jumpVerdict, planLongJump, runUpFeet} from '../../../lib/utilities/jumpRules.mjs';
-import {flyTo} from './jumpFlight.js';
-import {stampCard} from './dropShared.js';
+import {flyTo, stampCard} from './jumpFlight.js';
 /*
  * ⚠️ FORK REWRITE (T223, 2026-09-05) of the long jump. Upstream rolled the distance, ran
  * the two checks, and TELEPORTED the token with Sequencer — no movement history, no

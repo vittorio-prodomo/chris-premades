@@ -2,6 +2,7 @@
  * T249 — Jump's flight (T223), shared with the drop actions. Moved verbatim from jump.js;
  * the only addition is an optional destination ELEVATION for a move that lands lower.
  */
+import {genericUtils} from '../../../utils.js';
 /**
  * The real move: core's `jump` action, so movement history, dnd5e's ruler, the summon
  * leash and the opportunity-attack watchers all see it. Under the spell's discount the
@@ -114,4 +115,11 @@ export async function flyTo({token, position, destination, distance, cost, sound
         }
     }
     return !!moved && token.document.x === destination.x && token.document.y === destination.y;
+}
+/** A verdict block under the action's chat card (Jump and the two drop actions). */
+export async function stampCard(workflow, lines) {
+    let message = await fromUuid(workflow.itemCardUuid);
+    if (!message) return;
+    let content = message.content + '<div class="chris-premades-jump-verdict" style="margin-top:4px;border-top:1px solid var(--color-border-light-2, #999);padding-top:4px;font-size:var(--font-size-12, 12px);">' + lines.map(line => '<div>' + line + '</div>').join('') + '</div>';
+    await genericUtils.update(message, {content});
 }

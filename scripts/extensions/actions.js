@@ -45,9 +45,16 @@ async function createToken(token, options, userId) {
         if (!pack) return;
         await pack.getDocuments();
         let updates = await Promise.all(pack.contents.filter(i => !token.actor.items.getName(i.name)).map(async j => {
-            let itemData = genericUtils.duplicate(j.toObject());
+            // FORK PATCH (T249 minors): a POINTER entry (Improvised Weapon) is replaced by the item it
+            // names — on a sheet nothing would run it (Generic Actions launches it in mode 1).
+            let launchUuid = j.flags?.['chris-premades']?.launchUuid;
+            let launched = launchUuid ? await fromUuid(launchUuid) : null;
+            if (launchUuid && !launched) return null;
+            let itemData = genericUtils.duplicate((launched ?? j).toObject());
             delete itemData._id;
-            itemData.system.description.value = itemUtils.getItemDescription(itemData.name);
+            if (launched) return itemData;
+            // An entry carrying its own rule text keeps it (the journal has no page for it).
+            if (!itemData.system.description.value) itemData.system.description.value = itemUtils.getItemDescription(itemData.name);
             if (!itemData.system.description.value) {
                 let ruleKey = ACTION_RULE_MAPPING[j.name] ?? j.name.toLowerCase().replace(/\s+/g, '');
                 let reference = CONFIG.DND5E.rules?.[ruleKey];
@@ -56,6 +63,7 @@ async function createToken(token, options, userId) {
             }
             return itemData;
         }));
+        updates = updates.filter(i => i && !token.actor.items.getName(i.name));
         if (!circleCast) updates = updates.filter(i => i.name != 'Circle Cast');
         if (!healingSurge) updates = updates.filter(i => i.name != 'Healing Surge');
         if (!updates.length) return;
