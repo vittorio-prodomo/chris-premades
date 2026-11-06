@@ -15,6 +15,8 @@ export function shieldPromptKey(bolts) {
 
 // T237 — dnd5e-declared-advantage stamps `portentD20` on a roll whose d20 was replaced by a Portent
 // die. That d20 was never rolled, so there is nothing for Heroic Inspiration to reroll.
+// T255 — the same for the GM's "Force the d20 result" field (T220), which stamps `forcedD20`: a face
+// the GM fixed (Portent on another creature, a ruling) must not be offered for a reroll either.
 export function isReplacedD20(roll) {
-    return roll?.options?.portentD20 != null;
+    return roll?.options?.portentD20 != null || roll?.options?.forcedD20 != null;
 }

@@ -25,7 +25,7 @@ function card(actor, token, what, faces, before) {
 }
 async function attack(workflow) {
     if (workflow.workflowOptions?.skipHeroicInspiration || !workflow.attackRoll || !workflow.actor.system.attributes.inspiration) return;
-    // FORK PATCH (queue T237): a d20 replaced by a Portent die was never rolled — nothing to reroll.
+    // FORK PATCH (queue T237, T255): a d20 replaced by a Portent die or forced by the GM was never rolled — nothing to reroll.
     if (isReplacedD20(workflow.attackRoll)) return;
     let selection = await dialogUtils.selectDie([workflow.attackRoll], 'CHRISPREMADES.HeroicInspiration.Name', genericUtils.translate('CHRISPREMADES.HeroicInspiration.SelectDiePrompt'), {buttons: 'yesNo', width: 320, timeout: 30, contexts: [workflow.item?.name]});
     if (!selection) return;
@@ -59,7 +59,7 @@ async function damage(workflow) {
 }
 async function saveSkillCheck(roll, actor, mode, context) {
     if (!actor.system.attributes.inspiration) return;
-    if (isReplacedD20(roll)) return; // FORK PATCH (queue T237)
+    if (isReplacedD20(roll)) return; // FORK PATCH (queue T237, T255)
     let selection = await dialogUtils.selectDie([roll], 'CHRISPREMADES.HeroicInspiration.Name', genericUtils.translate('CHRISPREMADES.HeroicInspiration.SelectDiePrompt'), {buttons: 'yesNo', width: 320, timeout: 30, contexts: [context]});
     if (!selection) return;
     let positions = selection[0].split('-').map(i => Number(i));

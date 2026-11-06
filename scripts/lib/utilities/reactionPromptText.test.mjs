@@ -19,4 +19,9 @@ test('T237 a d20 replaced by a Portent die is not offered a Heroic Inspiration r
     assert.equal(isReplacedD20({options: {}}), false);
     assert.equal(isReplacedD20({options: {portentD20: null}}), false);
     assert.equal(isReplacedD20(undefined), false);
+    // T255 — the GM's forced face counts as a replaced d20 too
+    assert.equal(isReplacedD20({options: {forcedD20: 17}}), true);
+    assert.equal(isReplacedD20({options: {forcedD20: 1}}), true);
+    assert.equal(isReplacedD20({options: {forcedD20: null}}), false);
+    assert.equal(isReplacedD20({options: {forcedD20: 20, portentD20: 5}}), true);
 });
