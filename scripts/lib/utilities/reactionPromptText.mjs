@@ -20,3 +20,11 @@ export function shieldPromptKey(bolts) {
 export function isReplacedD20(roll) {
     return roll?.options?.portentD20 != null || roll?.options?.forcedD20 != null;
 }
+
+// FORK (queue T264) — a check or save REQUESTED by the GM (Monk's Token Bar) with a hidden result carries the roll mode
+// that keeps it hidden (`requestRollMode`). The Heroic Inspiration card names the old and the new face of the d20, so
+// on such a roll it follows that mode; every other reroll stays public, as a table event.
+export function rerollCardMode(roll) {
+    let mode = roll?.options?.requestRollMode;
+    return ['gmroll', 'blindroll'].includes(mode) ? mode : 'publicroll';
+}
