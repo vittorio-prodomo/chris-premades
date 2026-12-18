@@ -329,6 +329,9 @@ async function rollSave(wrapped, config, dialog = {}, message = {}) {
             if (bonusRoll) returnData = CONFIG.Dice.D20Roll.fromRoll(bonusRoll);
         }
     }
+    // FORK PATCH (queue T264): a bonus macro may hand back a brand-new roll without the original options. Restore them BEFORE the
+    // offer, which reads them: a hidden request's roll mode, and a d20 replaced by Portent or forced by the GM (T237, T255).
+    if (returnData.options) genericUtils.mergeObject(returnData.options, oldOptions);
     if (genericUtils.getCPRSetting('heroicInspiration') && !isSettledConcentrationSave(config, returnData)) {
         let heroicInspirationRoll = await heroicInspiration.saveSkillCheck(returnData, this, rollMode, (CONFIG.DND5E.abilities[saveId]?.label ?? '') + ' ' + game.i18n.localize('DND5E.SavingThrow'));
         if (heroicInspirationRoll) returnData = heroicInspirationRoll;
