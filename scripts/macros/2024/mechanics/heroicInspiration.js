@@ -1,5 +1,5 @@
 import {dialogUtils, genericUtils, rollUtils} from '../../../utils.js';
-import {isReplacedD20} from '../../../lib/utilities/reactionPromptText.mjs';
+import {isReplacedD20, rerollCardMode} from '../../../lib/utilities/reactionPromptText.mjs';
 // ⚠️ FORK PATCH (queue T141): the offer's body was the generic "Use Heroic Inspiration?" over an
 // unexplained die list. All three passes now use HeroicInspiration.SelectDiePrompt (en+it), which
 // says what is spent, what to select, and that the new roll is kept even if lower (2024 RAW).
@@ -9,6 +9,7 @@ import {isReplacedD20} from '../../../lib/utilities/reactionPromptText.mjs';
  * Inspiration is a table event, so the card is always public, speaks as the character, and says
  * who rerolled which die of what, and what it showed before.
  * ⚠️ Names are escaped — they are player-editable and `format` does not escape.
+ * Exception (queue T264): a requested roll whose result the GM hid — see rerollCardMode.
  */
 function card(actor, token, what, faces, before) {
     let esc = foundry.utils.escapeHTML;
@@ -65,7 +66,7 @@ async function saveSkillCheck(roll, actor, mode, context) {
     let positions = selection[0].split('-').map(i => Number(i));
     let term = roll.terms[positions[1]];
     let what = genericUtils.format('CHRISPREMADES.HeroicInspiration.WhatTest', {test: context ?? ''});
-    let rolled = await rollUtils.rollDice('1d' + term.faces, {chatMessage: true, ...card(actor, actor.getActiveTokens()[0], what, term.faces, term.results[positions[2]].result)});
+    let rolled = await rollUtils.rollDice('1d' + term.faces, {chatMessage: true, ...card(actor, actor.getActiveTokens()[0], what, term.faces, term.results[positions[2]].result), mode: rerollCardMode(roll)});
     let newRoll = rollUtils.updateDieResult(roll, positions[1], positions[2], rolled.roll.total);
     await genericUtils.update(actor, {'system.attributes.inspiration': false});
     return newRoll;

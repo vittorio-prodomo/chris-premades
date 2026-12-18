@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SHIELD_PROMPT_SECONDS, shieldPromptKey, isReplacedD20} from './reactionPromptText.mjs';
+import {SHIELD_PROMPT_SECONDS, shieldPromptKey, isReplacedD20, rerollCardMode} from './reactionPromptText.mjs';
 
 test('T238 the Shield-vs-Magic-Missile prompt names the darts, singular and plural', () => {
     assert.equal(shieldPromptKey(1), 'CHRISPREMADES.Macros.MagicMissile.ShieldPromptOne');
@@ -24,4 +24,14 @@ test('T237 a d20 replaced by a Portent die is not offered a Heroic Inspiration r
     assert.equal(isReplacedD20({options: {forcedD20: 1}}), true);
     assert.equal(isReplacedD20({options: {forcedD20: null}}), false);
     assert.equal(isReplacedD20({options: {forcedD20: 20, portentD20: 5}}), true);
+});
+
+test('the Heroic Inspiration card follows a requested roll whose result is hidden (T264)', () => {
+    assert.equal(rerollCardMode({options: {requestRollMode: 'gmroll'}}), 'gmroll');
+    assert.equal(rerollCardMode({options: {requestRollMode: 'blindroll'}}), 'blindroll');
+});
+
+test('every other reroll card stays public (T264)', () => {
+    for (let roll of [undefined, {}, {options: {}}, {options: {requestRollMode: 'publicroll'}}, {options: {rollMode: 'gmroll'}}])
+        assert.equal(rerollCardMode(roll), 'publicroll');
 });
