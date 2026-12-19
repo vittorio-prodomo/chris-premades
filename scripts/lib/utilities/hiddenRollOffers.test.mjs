@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
-import {bonusRuns, isGmOnlyRequest} from './hiddenRollOffers.mjs';
+import {asksOnlyGMs, bonusRuns, isGmOnlyRequest} from './hiddenRollOffers.mjs';
 
 test('only a request whose result is for the GM alone counts', () => {
     assert.equal(isGmOnlyRequest({requestRollMode: 'blindroll'}), true);
@@ -19,6 +19,16 @@ test('on a GM-only result a question is skipped, unless the GM is the one asked'
 test('an automatic bonus always applies, and every other roll is untouched', () => {
     assert.equal(bonusRuns({automatic: true}, true, false), true);
     assert.equal(bonusRuns({}, false, false), true);
+});
+
+test("an ally's feature goes to GMs only when every creature that has it belongs to one", () => {
+    let flash = () => {}, words = () => {}, ownedByGM = actor => actor.startsWith('npc');
+    let npc = {name: 'flash-of-genius', macro: flash, actor: 'npc1'}, pc = {name: 'lampo-di-genio', macro: flash, actor: 'pc1'}, other = {name: 'cutting-words', macro: words, actor: 'npc2'};
+    assert.equal(asksOnlyGMs(npc, [npc, other], ownedByGM), true);
+    assert.equal(asksOnlyGMs(npc, [npc, pc, other], ownedByGM), false, 'the macro asks the player too, whichever trigger runs');
+    assert.equal(asksOnlyGMs(pc, [npc, pc], ownedByGM), false);
+    assert.equal(asksOnlyGMs(other, [npc, pc, other], ownedByGM), true);
+    assert.equal(asksOnlyGMs(npc, [npc], () => undefined), false, 'nobody to ask is not a GM');
 });
 
 // ---- every registration in the macro library ----

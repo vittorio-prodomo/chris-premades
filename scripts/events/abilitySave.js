@@ -2,7 +2,7 @@ import {DialogApp} from '../applications/dialog.js';
 import {custom} from './custom.js';
 import {actorUtils, effectUtils, genericUtils, itemUtils, macroUtils, regionUtils, socketUtils, templateUtils} from '../utils.js';
 import {heroicInspiration} from '../macros/2024/mechanics/heroicInspiration.js';
-import {bonusRuns, isGmOnlyRequest} from '../lib/utilities/hiddenRollOffers.mjs';
+import {asksOnlyGMs, bonusRuns, isGmOnlyRequest} from '../lib/utilities/hiddenRollOffers.mjs';
 import {isSettledConcentrationSave} from '../lib/utilities/settledConcentrationSave.mjs';
 function getMacroData(entity) {
     return entity.flags['chris-premades']?.macros?.save ?? [];
@@ -329,7 +329,7 @@ async function rollSave(wrapped, config, dialog = {}, message = {}) {
         sortedSceneTriggers = sortedSceneTriggers.sort((a, b) => a.priority - b.priority);
         genericUtils.log('dev', 'Executing Save Macro Pass: sceneBonus');
         for (let trigger of sortedSceneTriggers) {
-            if (!bonusRuns(trigger, isGmOnlyRequest(oldOptions), socketUtils.firstOwner(trigger.actor)?.isGM)) continue; // FORK PATCH (queue T264)
+            if (!bonusRuns(trigger, isGmOnlyRequest(oldOptions), asksOnlyGMs(trigger, sceneTriggers, i => socketUtils.firstOwner(i)?.isGM))) continue; // FORK PATCH (queue T264)
             trigger.roll = returnData;
             let bonusRoll = await executeMacro(trigger);
             if (bonusRoll) returnData = CONFIG.Dice.D20Roll.fromRoll(bonusRoll);
