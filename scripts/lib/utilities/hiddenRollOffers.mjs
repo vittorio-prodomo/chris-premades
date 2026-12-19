@@ -17,3 +17,13 @@ export function isGmOnlyRequest(options) {
 export function bonusRuns(trigger, gmOnly, askedIsGM) {
     return !gmOnly || !!askedIsGM || trigger?.automatic === true;
 }
+
+/**
+ * Would an ally's feature (a 'sceneBonus' trigger) put its question to GMs only? The pass runs a feature ONCE even when several
+ * creatures have it, and the macro then asks every one of them in range (Flash of Genius, Cutting Words, …) — so it is not enough
+ * that the trigger which happens to run belongs to a GM: every creature with the same macro must.
+ * @param {object[]} all the pass's triggers BEFORE they are reduced to one per name
+ */
+export function asksOnlyGMs(trigger, all, ownedByGM) {
+    return all.filter(i => i.macro === trigger.macro).every(i => !!ownedByGM(i.actor));
+}
