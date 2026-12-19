@@ -17,7 +17,8 @@ export let relentlessHunter = {
         {
             pass: 'bonus',
             macro: saveBonus,
-            priority: 50
+            priority: 50,
+            automatic: true // FORK (queue T264): applies without asking, also on a GM-only result
         }
     ]
 };

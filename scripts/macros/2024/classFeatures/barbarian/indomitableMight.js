@@ -15,21 +15,24 @@ export let indomitableMight = {
         {
             pass: 'bonus',
             macro: ability,
-            priority: 50
+            priority: 50,
+            automatic: true // FORK (queue T264): applies without asking, also on a GM-only result
         }
     ],
     save: [
         {
             pass: 'bonus',
             macro: ability,
-            priority: 50
+            priority: 50,
+            automatic: true // FORK (queue T264): applies without asking, also on a GM-only result
         }
     ],
     skill: [
         {
             pass: 'bonus',
             macro: ability,
-            priority: 50
+            priority: 50,
+            automatic: true // FORK (queue T264): applies without asking, also on a GM-only result
         }
     ],
     config: [

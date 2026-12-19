@@ -1,6 +1,7 @@
 import {DialogApp} from '../applications/dialog.js';
 import {heroicInspiration} from '../macros/2024/mechanics/heroicInspiration.js';
-import {actorUtils, effectUtils, genericUtils, itemUtils, macroUtils, regionUtils, templateUtils} from '../utils.js';
+import {bonusRuns, isGmOnlyRequest} from '../lib/utilities/hiddenRollOffers.mjs';
+import {actorUtils, effectUtils, genericUtils, itemUtils, macroUtils, regionUtils, socketUtils, templateUtils} from '../utils.js';
 import {custom} from './custom.js';
 function getMacroData(entity) {
     return entity.flags['chris-premades']?.macros?.toolCheck ?? [];
@@ -109,6 +110,7 @@ function getSortedTriggers(actor, pass, tool, options, roll, config, dialog, mes
                 entity: trigger.entity,
                 macro: macro.macro,
                 priority: macro.priority,
+                automatic: macro.automatic,
                 name: trigger.name,
                 actor,
                 tool,
@@ -154,7 +156,10 @@ async function executeMacroPass(actor, pass, tool, options, roll, config, dialog
 async function executeBonusMacroPass(actor, pass, tool, options, roll, config, dialog, message) {
     genericUtils.log('dev', 'Executing Tool Check Macro Pass: ' + pass);
     let triggers = getSortedTriggers(actor, pass, tool, options, roll, config, dialog, message);
+    // FORK PATCH (queue T264): no after-roll questions when only the GM may see the result.
+    let gmOnly = isGmOnlyRequest(roll.options);
     for (let i of triggers) {
+        if (!bonusRuns(i, gmOnly, game.user.isGM)) continue;
         i.roll = roll;
         let bonusRoll = await executeMacro(i);
         if (bonusRoll) roll = bonusRoll;
@@ -308,6 +313,7 @@ async function rollToolCheck(wrapped, config, dialog, message) {
         sortedSceneTriggers = sortedSceneTriggers.sort((a, b) => a.priority - b.priority);
         genericUtils.log('dev', 'Executing Tool Check Macro Pass: sceneBonus');
         for (let trigger of sortedSceneTriggers) {
+            if (!bonusRuns(trigger, isGmOnlyRequest(oldOptions), socketUtils.firstOwner(trigger.actor)?.isGM)) continue; // FORK PATCH (queue T264)
             trigger.roll = returnData;
             let bonusRoll = await executeMacro(trigger);
             if (bonusRoll) returnData = CONFIG.Dice.D20Roll.fromRoll(bonusRoll);

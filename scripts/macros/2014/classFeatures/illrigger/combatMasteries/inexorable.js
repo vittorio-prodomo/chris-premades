@@ -14,7 +14,8 @@ export let combatMasteryInexorable = {
         {
             pass: 'bonus',
             macro: save,
-            priority: 45
+            priority: 45,
+            automatic: true // FORK (queue T264): applies without asking, also on a GM-only result
         }
     ]
 };
