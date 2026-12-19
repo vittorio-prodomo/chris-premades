@@ -61,7 +61,8 @@ export let hearthOfMoonlightAndShadow = {
         {
             pass: 'bonus',
             macro: skillBonus,
-            priority: 50
+            priority: 50,
+            automatic: true // FORK (queue T264): applies without asking, also on a GM-only result
         }
     ]
 };

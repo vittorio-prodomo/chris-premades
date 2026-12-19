@@ -1,5 +1,6 @@
 import {dialogUtils, genericUtils, rollUtils} from '../../../utils.js';
 import {isReplacedD20, rerollCardMode} from '../../../lib/utilities/reactionPromptText.mjs';
+import {isGmOnlyRequest} from '../../../lib/utilities/hiddenRollOffers.mjs';
 // ⚠️ FORK PATCH (queue T141): the offer's body was the generic "Use Heroic Inspiration?" over an
 // unexplained die list. All three passes now use HeroicInspiration.SelectDiePrompt (en+it), which
 // says what is spent, what to select, and that the new roll is kept even if lower (2024 RAW).
@@ -61,6 +62,7 @@ async function damage(workflow) {
 async function saveSkillCheck(roll, actor, mode, context) {
     if (!actor.system.attributes.inspiration) return;
     if (isReplacedD20(roll)) return; // FORK PATCH (queue T237, T255)
+    if (isGmOnlyRequest(roll.options) && !game.user.isGM) return; // FORK PATCH (queue T264): the offer names the number
     let selection = await dialogUtils.selectDie([roll], 'CHRISPREMADES.HeroicInspiration.Name', genericUtils.translate('CHRISPREMADES.HeroicInspiration.SelectDiePrompt'), {buttons: 'yesNo', width: 320, timeout: 30, contexts: [context]});
     if (!selection) return;
     let positions = selection[0].split('-').map(i => Number(i));
